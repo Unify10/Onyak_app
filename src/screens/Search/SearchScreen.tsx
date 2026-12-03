@@ -248,7 +248,7 @@ export default function SearchScreen({
             {selectedImage && imageAction && (
               imageState.status === 'loading' ? <SearchResultsSkeleton />
                 : imageState.status === 'error' ? <QueryError message={imageState.message} onRetry={retryImage} />
-                  : <DrugImageResults candidates={imageState.data.candidates} findings={imageState.data.findings} analyzed={imageAction === 'analyze'} onSelect={selectImageCandidate} />
+                  : <DrugImageResults candidates={imageState.data.candidates} findings={imageState.data.findings} warnings={imageState.data.warnings} analyzed={imageAction === 'analyze'} onSelect={selectImageCandidate} />
             )}
             {barcode && (
               barcodeState.status === 'loading' ? <SearchResultsSkeleton />

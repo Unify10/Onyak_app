@@ -1,5 +1,6 @@
 import { useResponsiveStyles } from '../../../hooks/useResponsiveStyles';
-import { useRef } from 'react';
+import { toDrugBarcode } from '../../../utils/drugBarcode';
+import { useRef, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,9 +14,15 @@ export default function LabelCameraModal({ visible, mode, onClose, onPickImage, 
 
   const barcodeMode = mode === 'barcode';
   const scanHandled = useRef(false);
+  const [unsupportedCode, setUnsupportedCode] = useState(false);
 
-  function handleBarcode(code: string) {
-    if (scanHandled.current || !/^\d{8,14}$/.test(code)) return;
+  function handleBarcode(data: string) {
+    if (scanHandled.current) return;
+    const code = toDrugBarcode(data);
+    if (!code) {
+      setUnsupportedCode(true);
+      return;
+    }
     scanHandled.current = true;
     onBarcode(code);
   }
@@ -45,7 +52,7 @@ export default function LabelCameraModal({ visible, mode, onClose, onPickImage, 
               ref={cameraRef}
               style={StyleSheet.absoluteFill}
               facing="back"
-              barcodeScannerSettings={barcodeMode ? { barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'itf14', 'code128'] } : undefined}
+              barcodeScannerSettings={barcodeMode ? { barcodeTypes: ['ean13', 'datamatrix', 'code128', 'itf14', 'upc_a', 'ean8'] } : undefined}
               onBarcodeScanned={barcodeMode ? ({ data }) => handleBarcode(data) : undefined}
             />
           )}
@@ -55,7 +62,8 @@ export default function LabelCameraModal({ visible, mode, onClose, onPickImage, 
             <View style={[styles.corner, styles.bottomLeft]} />
             <View style={[styles.corner, styles.bottomRight]} />
           </View>
-          <AppText style={styles.hint}>{barcodeMode ? '바코드를 사각형 안에 맞춰 주세요' : '약품명과 글자가 잘 보이도록 맞춰 주세요'}</AppText>
+          <AppText style={styles.hint}>{!barcodeMode ? '약품명과 글자가 잘 보이도록 맞춰 주세요'
+            : unsupportedCode ? '약품 바코드가 아니에요. 포장의 다른 바코드를 비춰 주세요' : '바코드를 사각형 안에 맞춰 주세요'}</AppText>
         </View>
         {!barcodeMode && <View style={styles.controls}>
           <Pressable style={styles.sideButton} onPress={onPickImage} accessibilityRole="button" accessibilityLabel="갤러리에서 선택">

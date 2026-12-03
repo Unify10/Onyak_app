@@ -1,5 +1,6 @@
 import { File as LocalFile } from 'expo-file-system';
 import type { Medicine } from '../components/Search/types';
+import { toDrugBarcode } from '../utils/drugBarcode';
 import { requestApi } from './client';
 
 type DrugRecord = {
@@ -77,13 +78,18 @@ export type DrugFinding = { label: string; severity?: '금기' | '주의'; detai
 
 type DrugCheckInput = { age?: number; pregnant?: boolean };
 
-export async function lookupDrugBarcode(code: string, accessToken: string, signal: AbortSignal) {
+async function findDrugByBarcode(code: string, accessToken: string, signal: AbortSignal): Promise<DrugCandidate | undefined> {
   const result = await requestApi<unknown>(`/drugs/barcode/${encodeURIComponent(code)}`, { accessToken, signal, privateRequest: true });
   const record = asRecord(result);
   const drug = asRecord(record?.drug);
-  const id = readDrugId(record) ?? readDrugId(drug);
-  if (!id) throw new Error('바코드에 해당하는 약품을 확인하지 못했어요.');
-  return getDrugDetail(id, accessToken, signal);
+  const drugId = readDrugId(record) ?? readDrugId(drug);
+  return drugId ? { name: stringValue(drug?.item_name ?? record?.item_name), drugId } : undefined;
+}
+
+export async function lookupDrugBarcode(code: string, accessToken: string, signal: AbortSignal) {
+  const drug = await findDrugByBarcode(code, accessToken, signal);
+  if (!drug?.drugId) throw new Error('바코드로 약품을 찾지 못했어요. 라벨 촬영으로 다시 시도해 주세요.');
+  return getDrugDetail(drug.drugId, accessToken, signal);
 }
 
 export async function getDrugDur(drugId: string, input: DrugCheckInput, accessToken: string, signal: AbortSignal) {
@@ -124,7 +130,23 @@ export async function recognizeDrugImage(image: DrugImage, action: DrugImageActi
   }
 
   const result = await requestApi<unknown>(`/drugs/${action}`, { formData, accessToken, signal, privateRequest: true });
-  return { candidates: readDrugCandidates(result), findings: action === 'analyze' ? readDrugFindings(result) : undefined };
+  const record = asRecord(result);
+  let candidates = readDrugCandidates(result);
+
+  // /drugs/ocr 는 같은 사진에서 읽힌 바코드를 함께 준다. 이름 후보보다 정확하므로 먼저 조회한다.
+  const code = action === 'ocr' && typeof record?.barcode === 'string' ? toDrugBarcode(record.barcode) : null;
+  if (code) {
+    const byBarcode = await findDrugByBarcode(code, accessToken, signal).catch(() => undefined);
+    if (byBarcode?.name) candidates = [byBarcode, ...candidates.filter(candidate => candidate.name !== byBarcode.name)];
+  }
+
+  // 품목을 특정하지 못했으면 서버의 빈 금기·주의 목록은 "없음"이 아니라 "점검 못 함"이다.
+  const identified = Boolean(readDrugId(asRecord(record?.drug)));
+  return {
+    candidates,
+    findings: action === 'analyze' && identified ? readDrugFindings(result) : undefined,
+    warnings: Array.isArray(record?.warnings) ? record.warnings.map(stringValue).filter(Boolean) : [],
+  };
 }
 
 function asRecord(value: unknown) {
@@ -142,19 +164,30 @@ function readDrugId(record?: Record<string, unknown>) {
 
 function readDrugCandidates(result: unknown): DrugCandidate[] {
   const record = asRecord(result);
-  const ocr = asRecord(record?.ocr);
-  const rows = record?.candidates ?? ocr?.candidates ?? record?.matches ?? record?.items ?? record?.medications;
-  const candidates = Array.isArray(rows) ? rows : [record?.drug ?? record?.match ?? record];
   const found = new Map<string, DrugCandidate>();
-  for (const value of candidates) {
-    const row = asRecord(value);
-    const drug = asRecord(row?.drug) ?? row;
-    const recognizedText = Array.isArray(rows) ? row?.text : undefined;
-    const name = stringValue(drug?.item_name ?? drug?.name ?? drug?.drug_name ?? recognizedText ?? value);
-    if (!name) continue;
-    const drugId = readDrugId(drug);
-    found.set(drugId ?? name, { name, drugId });
+  const add = (value: unknown, drugId?: string) => {
+    const name = stringValue(value);
+    const current = found.get(name);
+    if (name && (!current || (!current.drugId && drugId))) found.set(name, { name, drugId });
+  };
+
+  // /drugs/analyze 가 품목까지 특정한 약 (drug.item_seq). 후보보다 앞에 둔다.
+  const drug = asRecord(record?.drug);
+  const drugId = readDrugId(drug);
+  if (drugId) add(drug?.item_name, drugId);
+
+  // OCR 제품명 후보. 서버 NameCandidate 는 {text, score, reason} 모양이다.
+  const rows = record?.candidates ?? asRecord(record?.ocr)?.candidates ?? record?.matches ?? record?.items;
+  if (Array.isArray(rows)) {
+    for (const value of rows) {
+      const row = asRecord(value);
+      const item = asRecord(row?.drug) ?? row;
+      add(item?.item_name ?? item?.name ?? item?.drug_name ?? item?.text ?? value, readDrugId(item));
+    }
   }
+
+  // 품목은 못 찾았지만 서버가 OCR 글자로 채워 둔 이름
+  if (!drugId && found.size === 0) add(drug?.item_name);
   return [...found.values()];
 }
 
@@ -162,7 +195,8 @@ export function readDrugFindings(result: unknown): DrugFinding[] | undefined {
   const record = asRecord(result);
   const dur = asRecord(record?.dur);
   const analysis = asRecord(record?.analysis);
-  const findings = record?.findings ?? dur?.findings ?? analysis?.findings;
+  // /drugs/{id}/dur 는 findings, /drugs/analyze 는 dur_findings 로 준다
+  const findings = record?.findings ?? record?.dur_findings ?? dur?.findings ?? analysis?.findings;
   if (!Array.isArray(findings)) return undefined;
   const rows: DrugFinding[] = findings.flatMap(value => {
     const finding = asRecord(value);
