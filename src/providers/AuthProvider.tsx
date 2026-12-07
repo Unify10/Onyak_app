@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { getWardGuardianName, logout, refreshSession, type AuthSession } from '../api/auth';
+import { useAndroidPushToken } from '../hooks/useAndroidPushToken';
 import { ApiError } from '../api/client';
 import type { WardInvitation } from '../api/wardAuth';
 import { getAccountProfile, patchAccountBody, type AccountBody } from '../api/profile';
@@ -18,6 +19,7 @@ export function AuthProvider({ children, loadingFallback = null }: { children: R
   const [email, setEmail] = useState('');
   const [contactNumber, setContactNumber] = useState('');
   const currentSession = useRef<AuthSession | null>(null);
+  const { subscribe, unregister } = useAndroidPushToken();
   const keepSession = useRef(false);
   const confirmedBody = useRef<AccountBody | null>(null);
   const sessionGeneration = useRef(0);
@@ -68,8 +70,10 @@ export function AuthProvider({ children, loadingFallback = null }: { children: R
 
   const signOut = useCallback(() => {
     const session = clearSession();
-    if (session) void logout(session.access_token).catch(() => {});
-  }, [clearSession]);
+    if (session) {
+      void unregister(session.access_token).catch(() => {}).then(() => logout(session.access_token)).catch(() => {});
+    }
+  }, [clearSession, unregister]);
 
   function signIn(session: AuthSession, keepLogin: boolean) {
     setWardInvitations(new Map());
@@ -134,6 +138,12 @@ export function AuthProvider({ children, loadingFallback = null }: { children: R
     }
     return result;
   }, [renewSession]);
+
+  useEffect(() => {
+    if (accountId === null && dependentId === null) return;
+    const generation = sessionGeneration.current;
+    return subscribe(withSession, () => generation === sessionGeneration.current);
+  }, [accountId, dependentId, subscribe, withSession]);
 
   const loadProfile = useCallback(async (signal: AbortSignal) => {
     const generation = sessionGeneration.current;

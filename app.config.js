@@ -11,6 +11,10 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
+    extra: {
+      ...config.extra,
+      eas: { ...config.extra?.eas, projectId: process.env.ONYAK_EAS_PROJECT_ID || config.extra?.eas?.projectId },
+    },
     ios: { ...config.ios, bundleIdentifier: process.env.ONYAK_IOS_BUNDLE_IDENTIFIER || config.ios?.bundleIdentifier },
     android: {
       ...config.android,
