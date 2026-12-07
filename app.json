@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "kr.hs.dgsw.onyak",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/onyak-android-foreground.png",
