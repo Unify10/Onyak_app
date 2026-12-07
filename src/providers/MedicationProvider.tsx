@@ -3,7 +3,7 @@ import { medicines as exampleMedicines } from '../components/Search/medicineData
 import type { Medicine } from '../components/Search/types';
 import { useStoredAccountData } from '../hooks/useStoredAccountData';
 import { emptyCabinet, readCabinet } from '../utils/medicationStorage';
-import { createMedicationSchedules, getTodayDoses, type MedicationScheduleInput, type MedicationSchedule } from '../utils/medicationSchedule';
+import { createMedicationSchedules, getPastMedicineIds, getTodayDoses, replaceMedicineSchedules, type MedicationScheduleInput, type MedicationSchedule } from '../utils/medicationSchedule';
 import { useAuth } from './AuthProvider';
 import { MedicationContext } from './MedicationContext';
 
@@ -78,7 +78,7 @@ export function MedicationProvider({ children, familySchedules }: MedicationProv
     const newSchedules = createMedicationSchedules(medicineId, { startDate, durationDays, doses });
     update(current => ({
       ...registerMedicine(current, medicineId, medicine),
-      schedules: [...current.schedules.filter(schedule => schedule.medicineId !== medicineId), ...newSchedules],
+      schedules: replaceMedicineSchedules(current.schedules, medicineId, newSchedules),
     }));
   }
 
@@ -93,7 +93,7 @@ export function MedicationProvider({ children, familySchedules }: MedicationProv
 
   return (
     <MedicationContext.Provider value={{
-      medicineIds, medicines, rememberMedicine, toggleMedicine, clearPersonalMedications: () => { clear(); setRecent({ accountId, items: [] }); }, schedules, saveMedicationSchedule, todayDoses, toggleDose,
+      medicineIds, pastMedicineIds: getPastMedicineIds(schedules, today), medicines, rememberMedicine, toggleMedicine, clearPersonalMedications: () => { clear(); setRecent({ accountId, items: [] }); }, schedules, saveMedicationSchedule, todayDoses, toggleDose,
     }}>
       {children}
     </MedicationContext.Provider>

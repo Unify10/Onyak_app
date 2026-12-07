@@ -142,7 +142,7 @@ export function AuthProvider({ children, loadingFallback = null }: { children: R
       throw new Error('계정 정보를 불러오지 못했어요.');
     }
 
-    const storedHeight = profile.height === undefined && confirmedBody.current?.height === undefined
+    const storedHeight = profile.height == null && confirmedBody.current?.height === undefined
       ? await readConfirmedHeight(profile.user_id).catch(() => undefined)
       : undefined;
     if (signal.aborted || generation !== sessionGeneration.current) {
@@ -150,9 +150,11 @@ export function AuthProvider({ children, loadingFallback = null }: { children: R
     }
 
     const confirmedHeight = confirmedBody.current?.height;
-    const height = profile.height !== undefined ? profile.height : confirmedHeight !== undefined ? confirmedHeight : storedHeight;
-    if (height !== undefined && storedHeight === undefined) {
-      void writeConfirmedHeight(profile.user_id, height).catch(() => {});
+    // 조회에서 신장이 비어 있으면 이 계정에서 마지막으로 저장한 값을 사용합니다.
+    const height = profile.height ?? (confirmedHeight !== undefined ? confirmedHeight : storedHeight);
+    if (profile.height != null) {
+      confirmedBody.current = { ...confirmedBody.current, height: profile.height };
+      void writeConfirmedHeight(profile.user_id, profile.height).catch(() => {});
     }
     setDisplayName(profile.name);
     setEmail(profile.email);

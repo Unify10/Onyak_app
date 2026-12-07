@@ -145,7 +145,8 @@ function readDrugCandidates(result: unknown): DrugCandidate[] {
   for (const value of candidates) {
     const row = asRecord(value);
     const drug = asRecord(row?.drug) ?? row;
-    const name = stringValue(drug?.item_name ?? drug?.name ?? drug?.drug_name ?? value);
+    const recognizedText = Array.isArray(rows) ? row?.text : undefined;
+    const name = stringValue(drug?.item_name ?? drug?.name ?? drug?.drug_name ?? recognizedText ?? value);
     if (!name) continue;
     const drugId = readDrugId(drug);
     found.set(drugId ?? name, { name, drugId });

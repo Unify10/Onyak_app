@@ -6,8 +6,8 @@ import ActiveMedicineItem from './ActiveMedicineItem';
 
 export default function ActiveMedicineList({ readOnly = false }: { readOnly?: boolean }) {
   const styles = useResponsiveStyles(baseStyles);
-  const { medicineIds, medicines } = useMedications();
-  const activeMedicines = medicines.filter(medicine => medicineIds.includes(medicine.id));
+  const { medicineIds, pastMedicineIds, medicines } = useMedications();
+  const activeMedicines = medicines.filter(medicine => medicineIds.includes(medicine.id) && !pastMedicineIds?.has(medicine.id));
   return (
     <View style={styles.container}>
       <View style={styles.header}>

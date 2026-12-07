@@ -1,4 +1,4 @@
-import { getNotifications, NOTIFICATION_PAGE_SIZE } from '../../api/notifications';
+import { getNotificationPage, type ServerNotification } from '../../api/notifications';
 import QueryError from '../../components/Feedback/QueryError';
 import type { NotificationEntry } from '../../components/Notifications/NotificationCard';
 import { useProtectedQuery } from '../../hooks/useProtectedQuery';
@@ -13,20 +13,23 @@ import { typography } from '../../theme/tokens';
 import { lazy, Suspense, useCallback, useState } from 'react';
 
 const NotificationCard = lazy(() => import('../../components/Notifications/NotificationCard'));
+const filterOptions = [
+  { type: null, label: '전체' },
+  { type: 'MED_REMINDER', label: '복용 알림' },
+  { type: 'SOS', label: '긴급 알림' },
+] as const;
 
 export default function NotificationsScreen({ role = 'guardian' }: { role?: 'guardian' | 'dependent' }) {
   const styles = useResponsiveStyles(baseStyles);
-  const [filter, setFilter] = useState<'all' | 'medication' | 'sos'>('all');
+  const [filter, setFilter] = useState<ServerNotification['type'] | null>(null);
   const [page, setPage] = useState(0);
-  const query = useCallback((token: string, signal: AbortSignal) => getNotifications(token, signal, page), [page]);
+  const query = useCallback((token: string, signal: AbortSignal) => getNotificationPage(token, signal, page, filter), [page, filter]);
   const { state, retry } = useProtectedQuery(query, useIsFocused(), role);
   const groups = new Map<string, NotificationEntry[]>();
-  const notifications = state.status === 'ready' ? state.data : [];
+  const notifications = state.status === 'ready' ? state.data.items : [];
   const today = getLocalDateKey(new Date());
   for (const item of notifications) {
     const type = item.type === 'SOS' ? 'sos' : item.type === 'MED_REMINDER' ? 'medication' : 'warning';
-    if (filter !== 'all' && type !== filter) continue;
-
     const date = new Date(item.created_at);
     const dateLabel = Number.isNaN(date.getTime()) ? '날짜 미상'
       : getLocalDateKey(date) === today ? '오늘'
@@ -44,9 +47,18 @@ export default function NotificationsScreen({ role = 'guardian' }: { role?: 'gua
         <Text style={styles.title}>알림 내역</Text>
       </View>
       <View style={styles.filters}>
-        {([{ id: 'all', label: '전체' }, { id: 'medication', label: '복용 알림' }, { id: 'sos', label: '긴급 알림' }] as const).map(option => (
-          <Pressable key={option.id} onPress={() => setFilter(option.id)} accessibilityRole="button" accessibilityState={{ selected: filter === option.id }} style={[styles.filterButton, filter === option.id && styles.activeFilterButton]}>
-            <Text style={[styles.filterText, filter === option.id && styles.activeFilterText]}>{option.label}</Text>
+        {filterOptions.map(option => (
+          <Pressable
+            key={option.label}
+            onPress={() => {
+              setFilter(option.type);
+              setPage(0);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: filter === option.type }}
+            style={[styles.filterButton, filter === option.type && styles.activeFilterButton]}
+          >
+            <Text style={[styles.filterText, filter === option.type && styles.activeFilterText]}>{option.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -65,14 +77,14 @@ export default function NotificationsScreen({ role = 'guardian' }: { role?: 'gua
                   </View>
                 </View>
               ))}
-              {(page > 0 || notifications.length === NOTIFICATION_PAGE_SIZE) && (
+              {(page > 0 || state.data.hasNext) && (
                 <View style={styles.pagination}>
                   {page > 0 && (
                     <Pressable accessibilityRole="button" style={styles.pageControl} onPress={() => setPage(page - 1)}>
                       <Text style={styles.filterText}>이전 알림</Text>
                     </Pressable>
                   )}
-                  {notifications.length === NOTIFICATION_PAGE_SIZE && (
+                  {state.data.hasNext && (
                     <Pressable accessibilityRole="button" style={styles.pageControl} onPress={() => setPage(page + 1)}>
                       <Text style={styles.filterText}>다음 알림</Text>
                     </Pressable>

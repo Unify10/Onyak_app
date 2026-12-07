@@ -1,4 +1,3 @@
-import { needsMedicationCaution } from '../../utils/medicationCaution';
 import type { PersonalInfo } from '../../utils/personalInfo';
 import Text from '../../components/Typography/Text';
 import { useResponsiveStyles } from '../../hooks/useResponsiveStyles';
@@ -20,33 +19,33 @@ const MedicationItem = lazy(() => import('../../components/MedicationList/Medica
 
 export default function MedicationList({ dependent = false, dependentProfile }: { dependent?: boolean; dependentProfile?: PersonalInfo }) {
   const styles = useResponsiveStyles(baseStyles);
-  const { medicineIds, medicines, schedules, ward } = useMedications();
+  const { medicineIds, pastMedicineIds, medicines, schedules, ward } = useMedications();
   const registeredMedicines = medicines.filter(item => medicineIds.includes(item.id));
-  const currentMedications: Medication[] = registeredMedicines.map(item => ({
-    caution: needsMedicationCaution(item.contraindications, dependentProfile),
+  const registered: Medication[] = registeredMedicines.map(item => ({
     id: item.id,
     name: item.name,
     schedule: getMedicationScheduleLabel(schedules, item.id),
     startDate: getMedicationPeriodLabel(schedules, item.id),
   }));
-  const cautions = currentMedications.filter(medication => medication.caution);
-  const cautionIds = new Set(cautions.map(medication => medication.id));
+  const currentMedications = registered.filter(item => !pastMedicineIds?.has(item.id));
+  const endedMedications = registered.filter(item => pastMedicineIds?.has(item.id));
   const [selectedTab, setSelectedTab] = useState<MedicationTab>('current');
-  const medications = selectedTab === 'current' ? currentMedications : [];
+  const medications = selectedTab === 'current' ? currentMedications : endedMedications;
   const pastRecords = ward?.records.filter(record => !record.active) ?? [];
   const { date: calendarDate, setDate: setCalendarDate } = useCalendarDate();
 
   return (
     <View style={styles.container}>
       <MedicationListHeader hideAdd={dependent} />
-      <MedicationSummary currentCount={currentMedications.length} cautionCount={cautions.length} recordCount={pastRecords.length} />
+      <MedicationSummary currentCount={currentMedications.length} onOpenCautions={ward ? () => setSelectedTab('card') : undefined}
+        recordCount={ward ? pastRecords.length : endedMedications.length} />
       <MedicationTabs selectedTab={selectedTab} onSelectTab={setSelectedTab} showCard={dependent} />
       <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
         <Suspense fallback={<MedicationListSkeleton showCard={selectedTab === 'card'} />}>
           {ward?.loading ? <MedicationListSkeleton showCard={selectedTab === 'card'} />
             : ward?.loadError && selectedTab !== 'past' ? <QueryError message={ward.loadError} onRetry={ward.retry} />
             : selectedTab === 'card' ? (
-            <CurrentMedicationCard wardId={ward?.id} name={dependentProfile?.name} medicines={registeredMedicines} schedules={schedules} cautionIds={cautionIds} />
+            <CurrentMedicationCard wardId={ward?.id} name={dependentProfile?.name} medicines={registeredMedicines} schedules={schedules} />
           ) : ward && selectedTab === 'past' ? (
             <>
               <MedicationCalendar wardId={ward.id} role="dependent" date={calendarDate} onSelectDate={setCalendarDate} />

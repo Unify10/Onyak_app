@@ -64,7 +64,7 @@ export function resetPassword(email: string, password: string, passwordConfirm: 
 }
 
 export function signup(input: SignupInput, signal: AbortSignal) {
-  return postAuth<AccountSession>('signup', input, signal);
+  return postAuth<Pick<AccountSession, 'user_id'>>('signup', input, signal);
 }
 
 export async function login(email: string, password: string, signal: AbortSignal) {

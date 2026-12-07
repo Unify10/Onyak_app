@@ -54,6 +54,28 @@ export function formatDateKey(dateKey: string) {
   return `${year}.${month}.${day}`;
 }
 
+export function replaceMedicineSchedules(existing: MedicationSchedule[], medicineId: string, next: MedicationSchedule[]) {
+  const previous = existing.filter(schedule => schedule.medicineId === medicineId);
+  return [
+    ...existing.filter(schedule => schedule.medicineId !== medicineId),
+    ...next.map(schedule => {
+      // 기간이나 표시 이름을 수정해도 같은 시각의 복용 완료 기록을 유지합니다.
+      const match = previous.find(item => item.time === schedule.time && item.timeOfDay === schedule.timeOfDay)
+        ?? previous.find(item => item.time === schedule.time);
+      return match ? { ...schedule, id: match.id } : schedule;
+    }),
+  ];
+}
+
+export function getPastMedicineIds(schedules: MedicationSchedule[], date: Date) {
+  const today = getLocalDateKey(date);
+  const ended = new Set(schedules.map(schedule => schedule.medicineId));
+  for (const schedule of schedules) {
+    if (!schedule.endDate || schedule.endDate >= today) ended.delete(schedule.medicineId);
+  }
+  return ended;
+}
+
 export function getTodayDoses(medicineIds: string[], schedules: MedicationSchedule[], date: Date) {
   const dateKey = getLocalDateKey(date);
   return schedules

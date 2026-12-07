@@ -37,7 +37,7 @@ export default function LoginScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [keepLogin, setKeepLogin] = useState(false);
+  const [keepLogin, setKeepLogin] = useState(true);
 
   // 오류 문구가 비어 있으면 입력 오류가 없는 상태입니다.
   const [emailError, setEmailError] = useState('');

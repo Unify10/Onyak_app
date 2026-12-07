@@ -6,6 +6,7 @@ import { Animated, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, Scro
 import { Ionicons } from '@expo/vector-icons';
 
 import { signup } from '../../api/auth';
+import { writeConfirmedHeight } from '../../utils/accountSessionStorage';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
 import { emptyPersonalInfo, isValidBirthDate, validatePersonalInfo } from '../../utils/personalInfo';
 
@@ -119,7 +120,7 @@ export default function SignupScreen({ onPressBack, onComplete }: Props) {
     setIsSubmitting(true);
     setSignupError('');
     try {
-      await signup({
+      const newAccount = await signup({
         email: email.trim(),
         password,
         password_confirm: passwordConfirm,
@@ -134,6 +135,11 @@ export default function SignupScreen({ onPressBack, onComplete }: Props) {
           : pregnancyStatus === '해당 없음' ? false
           : undefined,
       }, controller.signal);
+      if (controller.signal.aborted) return;
+      // 내 정보 조회에서 신장이 빠질 때 가입 응답으로 확인한 계정의 값을 사용합니다.
+      if (heightValue && Number.isInteger(newAccount?.user_id)) {
+        await writeConfirmedHeight(newAccount.user_id, Number(heightValue)).catch(() => {});
+      }
       if (!controller.signal.aborted) setStep(4);
     } catch (error) {
       if (!controller.signal.aborted) {

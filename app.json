@@ -26,7 +26,23 @@
       "expo-router",
       "expo-font",
       "expo-sharing",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "약 라벨을 촬영하거나 바코드와 가족 연동 QR 코드를 스캔하려면 카메라 접근을 허용해 주세요.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "약 라벨이나 처방전 사진을 선택하려면 사진 보관함 접근을 허용해 주세요.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

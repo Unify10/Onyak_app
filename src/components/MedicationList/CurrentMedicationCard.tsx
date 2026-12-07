@@ -19,9 +19,9 @@ import {
   type MedicationSchedule,
 } from '../../utils/medicationSchedule';
 
-type Props = { wardId?: string; name?: string; medicines: Medicine[]; schedules: MedicationSchedule[]; cautionIds: ReadonlySet<string> };
+type Props = { wardId?: string; name?: string; medicines: Medicine[]; schedules: MedicationSchedule[] };
 
-export default function CurrentMedicationCard({ wardId, name, medicines, schedules, cautionIds }: Props) {
+export default function CurrentMedicationCard({ wardId, name, medicines, schedules }: Props) {
   const styles = useResponsiveStyles(baseStyles);
   const cardRef = useRef<View>(null);
   const [feedback, setFeedback] = useState('');
@@ -52,6 +52,7 @@ export default function CurrentMedicationCard({ wardId, name, medicines, schedul
     return [{ medicine, frequency, scheduleLabel }];
   });
 
+  const cautionIds = new Set(evidence?.medications.filter(item => item.has_warning).map(item => String(item.medication_id)));
   const cautionEntries = entries.filter(({ medicine }) => cautionIds.has(medicine.id));
 
   const medicationSummary = entries.length

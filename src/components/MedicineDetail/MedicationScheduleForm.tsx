@@ -91,12 +91,12 @@ export default function MedicationScheduleForm(props: Props) {
       setError('시간을 24시간제 HH:MM 형식으로 입력해 주세요.');
       return;
     }
+    const scheduleTimes = doses.map(dose => dose.time);
+    if (new Set(scheduleTimes).size !== scheduleTimes.length) {
+      setError('같은 복용 시각이 두 번 입력됐어요.');
+      return;
+    }
     if (props.mode === 'family') {
-      const scheduleTimes = doses.map(dose => dose.time);
-      if (new Set(scheduleTimes).size !== scheduleTimes.length) {
-        setError('같은 복용 시각이 두 번 입력됐어요.');
-        return;
-      }
       setError('');
       props.onSave({ startDate, dosage: dosage.trim(), times: scheduleTimes });
     } else {

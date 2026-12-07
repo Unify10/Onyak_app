@@ -6,6 +6,7 @@ import type { getTodayDoses, MedicationSchedule, MedicationScheduleInput } from 
 
 type MedicationContextValue = {
   medicineIds: string[];
+  pastMedicineIds?: ReadonlySet<string>;
   medicines: Medicine[];
   rememberMedicine: (medicine: Medicine) => void;
   toggleMedicine: (id: string) => void;

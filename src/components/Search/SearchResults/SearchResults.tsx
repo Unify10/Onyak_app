@@ -24,7 +24,7 @@ export default function SearchResults({ query, medicines, onSelectMedicine }: Pr
           </View>
           <View style={styles.info}>
             <AppText style={styles.name} numberOfLines={2} ellipsizeMode="tail">{medicine.name}</AppText>
-            {(medicine.ingredient || medicine.kind) && (
+            {Boolean(medicine.ingredient || medicine.kind) && (
               <AppText style={styles.detail} numberOfLines={2} ellipsizeMode="tail">
                 {[medicine.ingredient, medicine.kind].filter(Boolean).join(' · ')}
               </AppText>
