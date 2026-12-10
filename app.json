@@ -2,29 +2,50 @@
   "expo": {
     "name": "Onyak",
     "slug": "Onyak",
+    "scheme": "onyak",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/onyak-app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "kr.hs.dgsw.onyak",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/onyak-android-foreground.png",
+        "backgroundImage": "./assets/onyak-android-background.png",
+        "monochromeImage": "./assets/onyak-android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/onyak-web-favicon.png"
     },
     "plugins": [
-      "expo-status-bar",
+      "expo-router",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "expo-notifications",
+      "./plugins/withAndroidLauncherIcon",
+      "expo-sharing",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "약 라벨을 촬영하거나 바코드와 가족 연동 QR 코드를 스캔하려면 카메라 접근을 허용해 주세요.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "약 라벨이나 처방전 사진을 선택하려면 사진 보관함 접근을 허용해 주세요.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }
