@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Onyak",
-    "slug": "Onyak",
+    "slug": "onyak",
+    "owner": "ov2n",
     "scheme": "onyak",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,6 +23,11 @@
     },
     "web": {
       "favicon": "./assets/onyak-web-favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9ac9ffb2-f9a3-49f9-abf5-287051364d20"
+      }
     },
     "plugins": [
       "expo-router",
