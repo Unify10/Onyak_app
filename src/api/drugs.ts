@@ -1,3 +1,4 @@
+import { File as LocalFile } from 'expo-file-system';
 import type { Medicine } from '../components/Search/types';
 import { requestApi } from './client';
 
@@ -69,7 +70,7 @@ export async function getDrugDetail(drugId: string, accessToken: string, signal:
   };
 }
 
-export type DrugImage = { uri: string; name?: string | null; mimeType?: string; size?: number; file?: File };
+export type DrugImage = { uri: string; name?: string | null; file?: File };
 export type DrugImageAction = 'ocr' | 'analyze';
 export type DrugCandidate = { name: string; drugId?: string };
 export type DrugFinding = { label: string; severity?: '금기' | '주의'; details: string[] };
@@ -98,22 +99,25 @@ export async function getDrugDur(drugId: string, input: DrugCheckInput, accessTo
 
 export async function recognizeDrugImage(image: DrugImage, action: DrugImageAction, input: DrugCheckInput, accessToken: string, signal: AbortSignal) {
   const maxImageSize = 10 * 1024 * 1024;
-  const formData = new FormData();
-  if ((image.file?.size ?? image.size ?? 0) > maxImageSize) {
-    throw new Error('10MB 이하의 사진을 선택해 주세요.');
-  }
+  let file: Blob;
+  let name = image.name ?? 'label.jpg';
   if (image.file) {
-    formData.append('file', image.file);
+    file = image.file;
+    name = image.file.name;
   } else if (image.uri.startsWith('data:') || image.uri.startsWith('blob:')) {
     const response = await fetch(image.uri, { signal });
-    const blob = await response.blob();
-    if (blob.size > maxImageSize) throw new Error('10MB 이하의 사진을 선택해 주세요.');
-    formData.append('file', blob, image.name ?? 'label.jpg');
+    file = await response.blob();
   } else {
-    const file = { uri: image.uri, name: image.name ?? 'label.jpg', type: image.mimeType ?? 'image/jpeg' };
-    // React Native는 multipart 파일에 URI 객체를 사용해요.
-    formData.append('file', file as unknown as Blob);
+    // Expo fetch에서 파일 내용을 읽을 수 있도록 실제 파일을 첨부해요.
+    file = new LocalFile(image.uri);
   }
+  if (file.size === 0) {
+    throw new Error('사진을 읽지 못했어요. 다시 촬영하거나 다른 사진을 선택해 주세요.');
+  }
+  if (file.size > maxImageSize) throw new Error('10MB 이하의 사진을 선택해 주세요.');
+
+  const formData = new FormData();
+  formData.append('file', file, name);
   if (action === 'analyze') {
     if (input.age !== undefined) formData.append('age', String(input.age));
     if (input.pregnant !== undefined) formData.append('pregnant', String(input.pregnant));

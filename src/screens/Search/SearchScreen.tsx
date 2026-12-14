@@ -138,7 +138,7 @@ export default function SearchScreen({
         const asset = result.assets[0];
         setImageAction(null);
         setBarcode('');
-        setSelectedImage({ uri: asset.uri, name: asset.fileName, mimeType: asset.mimeType, size: asset.fileSize, file: asset.file });
+        setSelectedImage({ uri: asset.uri, name: asset.fileName, file: asset.file });
       }
     } catch {
       Alert.alert('사진을 불러오지 못했어요', '기기 사진 보관함에 다시 접근해 주세요.');
@@ -179,7 +179,7 @@ export default function SearchScreen({
   function setCapturedImage(uri: string) {
     setImageAction(null);
     setBarcode('');
-    setSelectedImage({ uri, name: 'label.jpg', mimeType: 'image/jpeg' });
+    setSelectedImage({ uri, name: 'label.jpg' });
     setCameraVisible(false);
     onCaptureClosed();
   }
