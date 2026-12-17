@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { DrugImageAction } from '../../../api/drugs';
 import { useState } from 'react';
 import { useResponsiveStyles } from '../../../hooks/useResponsiveStyles';
@@ -31,7 +32,15 @@ export default function SelectedImageCard({ uri, busy, onRemove, onRun }: Props)
           <Pressable onPress={() => onRun('ocr')} disabled={busy} style={styles.action} accessibilityRole="button"><AppText>약 이름 찾기</AppText></Pressable>
           <Pressable onPress={() => onRun('analyze')} disabled={busy} style={styles.action} accessibilityRole="button"><AppText>사진 분석</AppText></Pressable>
         </View>
-        <Pressable onPress={onRemove} accessibilityRole="button"><AppText style={styles.remove}>이미지 삭제</AppText></Pressable>
+        <Pressable
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel="사진 선택 해제"
+          style={({ pressed }) => [styles.removeButton, pressed && styles.removePressed]}
+        >
+          <Ionicons name="close-circle-outline" size={18} color="#526070" />
+          <AppText style={styles.removeLabel}>사진 선택 해제</AppText>
+        </Pressable>
       </View>
     </View>
   );
@@ -46,5 +55,7 @@ const baseStyles = StyleSheet.create({
   title: { color: '#171C26', fontSize: 18, fontWeight: '700' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   action: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: '#D6DAE0', borderRadius: 10, paddingHorizontal: 10 },
-  remove: { color: '#39A887', fontSize: 15, marginTop: 5 },
+  removeButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 6, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: '#D6DAE0', backgroundColor: '#FFFFFF' },
+  removePressed: { backgroundColor: '#E9EEF3' },
+  removeLabel: { color: '#344054', fontSize: 15, fontWeight: '600' },
 });
